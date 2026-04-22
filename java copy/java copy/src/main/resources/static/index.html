@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GeoDriveAI Dashboard</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="style.css?v=20260405b" rel="stylesheet">
+</head>
+
+<body>
+  <div class="app">
+    <div class="panel hero-panel">
+      <strong>GeoDriveAI Live</strong>
+      <div id="statusBadge">Loading</div>
+    </div>
+
+    <section class="media-stage">
+      <div class="video-card">
+        <div class="panel">
+          <strong>Trip Video</strong>
+          <span id="videoSyncLabel">Waiting for video</span>
+        </div>
+        <video id="tripVideo" controls preload="metadata"></video>
+        <div class="panel">
+          <strong>Video Gap</strong>
+          <label>
+            <input id="videoGapInput" type="number" min="0" value="18" step="1" style="width:72px" />
+            <span>seconds between clips</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="map-card">
+        <div class="panel">
+          <strong>Route Snapshot</strong>
+          <span>Color-coded classification + heat</span>
+        </div>
+        <div id="map"></div>
+      </div>
+    </section>
+
+    <section class="info-panel">
+      <div class="control-row">
+        <button id="loadLocalBtn" class="active">Load Local Dataset</button>
+        <span id="uploadFeedback" style="font-size:0.8rem;margin-left:0.4rem;color:#22c55e">Using sample data</span>
+        <button id="startBtn">Start</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="reportBtn">Generate Report</button>
+        <!-- Comparison feature: manual trigger for first-half vs second-half analysis. -->
+        <button id="compareBtn">Compare Halves</button>
+      </div>
+
+      <div class="control-row speed-set">
+        <label data-speed="1" class="active">1x</label>
+        <label data-speed="2">2x</label>
+        <label data-speed="5">5x</label>
+        <label data-speed="10">10x</label>
+      </div>
+
+      <div class="analytics">
+        <h3>Playback Timeline</h3>
+        <div class="control-row">
+          <button id="backwardBtn" type="button">-50 Frames</button>
+          <span id="timelineLabel">Frame 0 / 0</span>
+          <button id="forwardBtn" type="button">+50 Frames</button>
+        </div>
+        <input id="timelineSlider" type="range" min="0" max="0" value="0" style="width:100%" />
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Speed (km/h)</span>
+          <strong id="speedValue">0</strong>
+        </div>
+        <div class="stat-card">
+          <span>RPM</span>
+          <strong id="rpmValue">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>KPL</span>
+          <strong id="kplValue">—</strong>
+        </div>
+        <div class="stat-card">
+          <span>Score</span>
+          <strong id="scoreValue">—</strong>
+        </div>
+      </div>
+
+      <div class="insights">
+        <h3>Insight</h3>
+        <div class="insight-value" id="insightValue">Ready for analysis</div>
+      </div>
+
+      <div class="analytics">
+        <h3>Analytics</h3>
+        <div class="analytics-list">
+          <div class="analytics-item">
+            <strong id="avgSpeedValue">0</strong>
+            <span>Average Speed</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="avgKplValue">—</strong>
+            <span>Average Mileage</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="maxSpeedValue">0</strong>
+            <span>Max Speed</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="totalPointsValue">0</strong>
+            <span>Total Points</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts">
+        <h3>Trends</h3>
+        <div class="charts-grid">
+          <div class="chart-card">
+            <canvas id="speedChart"></canvas>
+          </div>
+          <div class="chart-card" id="rpmChartContainer">
+            <canvas id="rpmChart"></canvas>
+          </div>
+          <div class="chart-card">
+            <canvas id="kplChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="analytics">
+        <h3>Session Insights</h3>
+        <div class="analytics-list" id="insightCounts">
+          <div class="analytics-item">
+            <strong id="smoothCount">0</strong>
+            <span>Smooth Driving</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="throttleCount">0</strong>
+            <span>Balanced Throttle</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="rpmHighCount">0</strong>
+            <span>High RPM</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="hardAccelCount">0</strong>
+            <span>Hard Acceleration</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="hardBrakeCount">0</strong>
+            <span>Hard Braking</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="speedChangeCount">0</strong>
+            <span>Speed Changes</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="poorFrameCount">0</strong>
+            <span>Poor Frames</span>
+          </div>
+          <div class="analytics-item">
+            <strong id="stoppedCount">0</strong>
+            <span>Vehicle Stopped</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="insights">
+        <h3>What Needs Attention</h3>
+        <div id="recommendationList" class="recommendation-list">
+          <div class="recommendation-item">Replay the trip to generate driving recommendations.</div>
+        </div>
+      </div>
+
+      <div class="charts">
+        <h3>Driving Report</h3>
+        <pre id="reportOutput" class="report-output">Generate a report after or during playback to see the full trip summary.</pre>
+      </div>
+
+      <!-- Comparison feature: dedicated output panel for segment comparison text. -->
+      <div class="charts">
+        <h3>Trip Segment Comparison</h3>
+        <pre id="comparisonOutput" class="report-output">Run a comparison to inspect the first half versus the second half of the trip.</pre>
+      </div>
+    </section>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script src="dashboard.js?v=20260405b"></script>
+</body>
+
+</html>
